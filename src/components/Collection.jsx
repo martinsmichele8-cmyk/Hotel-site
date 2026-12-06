@@ -13,8 +13,7 @@ export default function Collection({ t, currency, formatPrice, onBook }) {
   }
 
   function reserveSuite() {
-    onBook(selectedHotel, selectedSuite);
-    setSelectedHotel(null);
+    if (onBook(selectedHotel, selectedSuite)) setSelectedHotel(null);
   }
 
   return (

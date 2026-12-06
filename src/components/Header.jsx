@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowUpRight, Menu, X } from "lucide-react";
+import { ArrowUpRight, LogOut, Menu, UserRound, X } from "lucide-react";
 
 const links = [
   ["navDestinations", "#collection"],
@@ -9,11 +9,25 @@ const links = [
   ["navOffers", "#newsletter"],
 ];
 
-export default function Header({ t, language, setLanguage, currency, setCurrency }) {
+const authLabels = {
+  PT: { signIn: "Entrar", hello: "Olá", myReservations: "Minhas Reservas", signOut: "Sair", guest: "Hóspede" },
+  EN: { signIn: "Sign in", hello: "Hello", myReservations: "My Reservations", signOut: "Sign out", guest: "Guest" },
+  ES: { signIn: "Entrar", hello: "Hola", myReservations: "Mis Reservas", signOut: "Salir", guest: "Huésped" },
+  FR: { signIn: "Connexion", hello: "Bonjour", myReservations: "Mes réservations", signOut: "Déconnexion", guest: "Client" },
+};
+
+export default function Header({
+  t, language, setLanguage, currency, setCurrency, user, onOpenAuth, onSignOut, onMyReservations,
+}) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const reduceMotion = useReducedMotion();
+  const accountLabels = authLabels[language] || authLabels.PT;
 
   const closeMenu = () => setMenuOpen(false);
+  const firstName = user?.displayName?.trim().split(/\s+/)[0]
+    || user?.email?.split("@")[0]
+    || accountLabels.guest;
 
   return (
     <header className="site-header">
@@ -28,6 +42,49 @@ export default function Header({ t, language, setLanguage, currency, setCurrency
         ))}
       </nav>
       <div className="header-controls">
+        {user ? (
+          <div className="header-account">
+            <button
+              className="header-auth header-auth--signed-in"
+              type="button"
+              onClick={() => setAccountMenuOpen((open) => !open)}
+              aria-expanded={accountMenuOpen}
+              aria-haspopup="menu"
+              aria-label={`${accountLabels.hello}, ${firstName}`}
+            >
+              {user.photoURL
+                ? <img className="header-auth__photo" src={user.photoURL} alt="" referrerPolicy="no-referrer" />
+                : <span className="header-auth__fallback"><UserRound size={15} /></span>}
+              <span>
+                <span className="header-auth__greeting">{accountLabels.hello}, </span>
+                {firstName}
+              </span>
+            </button>
+            {accountMenuOpen && (
+              <div className="account-dropdown" role="menu">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => { setAccountMenuOpen(false); onMyReservations(); }}
+                >
+                  {accountLabels.myReservations}
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => { setAccountMenuOpen(false); onSignOut(); }}
+                >
+                  <LogOut size={14} />{accountLabels.signOut}
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
+          <button className="header-auth" type="button" onClick={onOpenAuth}>
+            <UserRound size={15} />
+            <span>{accountLabels.signIn}</span>
+          </button>
+        )}
         <label className="select-control">
           <span className="sr-only">Language</span>
           <select value={language} onChange={(event) => setLanguage(event.target.value)}>
